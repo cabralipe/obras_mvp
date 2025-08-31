@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="pt-br">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Admin - Obras MVP</title>
+    <style>
+      body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; margin: 20px; }
+      header { display:flex; justify-content: space-between; align-items:center; margin-bottom: 16px; }
+      .card { border: 1px solid #ddd; border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+      .row { display:flex; gap: 16px; flex-wrap: wrap; }
+      label { display:block; font-size: 12px; color: #555; margin-top: 8px; }
+      input, select, button { padding: 8px; font-size: 14px; }
+      pre { background: #f8f8f8; padding: 8px; overflow:auto; }
+      .ok { color: #0a6; } .err { color: #c00; }
+      nav a { margin-right: 12px; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h2>Admin - Obras MVP</h2>
+        <nav>
+          <a href="/ui">Início</a>
+          <a href="/ui/engenheiro">Engenheiro</a>
+          <a href="/ui/gestor">Gestor</a>
+          <a href="/ui/cliente">Cliente</a>
+        </nav>
+      </div>
+      <div>
+        <label>Access Code</label>
+        <input id="accessCode" placeholder="OBRAS_ACCESS_CODE" />
+        <button onclick="saveCode()">Salvar</button>
+      </div>
+    </header>
+
+    <div class="card">
+      <h3>Login (Admin)</h3>
+      <label>Email</label>
+      <input id="email" value="admin@example.com" />
+      <label>Senha</label>
+      <input id="password" type="password" value="admin123" />
+      <div style="margin-top:8px;"><button onclick="login()">Entrar</button></div>
+      <div id="loginStatus"></div>
+    </div>
+
+    <div class="row">
+      <div class="card" style="flex:1; min-width:300px;">
+        <h3>Novo Cliente</h3>
+        <label>Razão social</label>
+        <input id="cli_razao" value="Cliente UI" />
+        <label>CNPJ</label>
+        <input id="cli_cnpj" value="55.555.555/0001-55" />
+        <div style="margin-top:8px;"><button onclick="criarCliente()">Criar</button></div>
+        <pre id="clienteOut"></pre>
+      </div>
+
+      <div class="card" style="flex:1; min-width:300px;">
+        <h3>Nova Obra</h3>
+        <label>ID Cliente</label>
+        <input id="obra_cliente" placeholder="ex: 1" />
+        <label>Nome</label>
+        <input id="obra_nome" value="Obra UI" />
+        <label>Orçamento Previsto</label>
+        <input id="obra_orc" value="100000" />
+        <label>Status</label>
+        <select id="obra_status">
+          <option value="planejada">planejada</option>
+          <option value="em_andamento">em_andamento</option>
+          <option value="concluida">concluida</option>
+          <option value="suspensa">suspensa</option>
+        </select>
+        <div style="margin-top:8px;"><button onclick="criarObra()">Criar</button></div>
+        <pre id="obraOut"></pre>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="card" style="flex:1; min-width:300px;">
+        <h3>Novo Centro de Custo</h3>
+        <label>Obra ID</label>
+        <input id="cc_obra" placeholder="ex: 1" />
+        <label>Código</label>
+        <input id="cc_codigo" value="CC-001" />
+        <label>Nome</label>
+        <input id="cc_nome" value="Geral" />
+        <div style="margin-top:8px;"><button onclick="criarCentro()">Criar</button></div>
+        <pre id="ccOut"></pre>
+      </div>
+
+      <div class="card" style="flex:1; min-width:300px;">
+        <h3>Novo Custo</h3>
+        <label>Obra ID</label>
+        <input id="custo_obra" />
+        <label>Centro Custo ID</label>
+        <input id="custo_cc" />
+        <label>Tipo</label>
+        <select id="custo_tipo">
+          <option>material</option>
+          <option>mao_obra</option>
+          <option>servico</option>
+          <option>equipamento</option>
+          <option>outro</option>
+        </select>
+        <label>Descrição</label>
+        <input id="custo_desc" value="Areia" />
+        <label>Previsto</label>
+        <input id="custo_prev" value="100" />
+        <label>Real</label>
+        <input id="custo_real" value="0" />
+        <div style="margin-top:8px;"><button onclick="criarCusto()">Criar</button></div>
+        <pre id="custoOut"></pre>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>KPIs</h3>
+      <label>Obra ID</label>
+      <input id="kpi_obra" placeholder="ex: 1" />
+      <button onclick="kpis()">Consultar</button>
+      <pre id="kpiOut"></pre>
+    </div>
+
+    <script>
+      let token = localStorage.getItem('obras_token') || '';
+      document.getElementById('accessCode').value = localStorage.getItem('obras_code') || '';
+      function saveCode(){ const c=document.getElementById('accessCode').value.trim(); localStorage.setItem('obras_code', c); alert('Código salvo'); }
+      function headers(json=true){ const h={}; const c=localStorage.getItem('obras_code'); if(c) h['X-Access-Code']=c; if(token) h['Authorization']='Bearer '+token; if(json) h['Content-Type']='application/json'; return h; }
+      async function login(){ const email=document.getElementById('email').value; const password=document.getElementById('password').value; const r=await fetch('/auth/login',{method:'POST',headers:headers(),body:JSON.stringify({email,password})}); const d=await r.json(); if(r.ok){ token=d.access_token; localStorage.setItem('obras_token', token); document.getElementById('loginStatus').innerHTML='<span class="ok">Login OK</span>'; } else { document.getElementById('loginStatus').innerHTML='<span class="err">'+(d.message||'Erro')+'</span>'; } }
+      async function criarCliente(){ const payload={razao_social:document.getElementById('cli_razao').value, cnpj:document.getElementById('cli_cnpj').value}; const r=await fetch('/api/cadastro-planejamento/clientes',{method:'POST',headers:headers(),body:JSON.stringify(payload)}); document.getElementById('clienteOut').textContent=JSON.stringify(await r.json(),null,2); }
+      async function criarObra(){ const payload={cliente_id:parseInt(document.getElementById('obra_cliente').value), nome:document.getElementById('obra_nome').value, orcamento_previsto:parseFloat(document.getElementById('obra_orc').value), status:document.getElementById('obra_status').value}; const r=await fetch('/api/cadastro-planejamento/obras',{method:'POST',headers:headers(),body:JSON.stringify(payload)}); document.getElementById('obraOut').textContent=JSON.stringify(await r.json(),null,2); }
+      async function criarCentro(){ const payload={obra_id:parseInt(document.getElementById('cc_obra').value), codigo:document.getElementById('cc_codigo').value, nome:document.getElementById('cc_nome').value}; const r=await fetch('/api/gestao-custos/centros-custo',{method:'POST',headers:headers(),body:JSON.stringify(payload)}); document.getElementById('ccOut').textContent=JSON.stringify(await r.json(),null,2); }
+      async function criarCusto(){ const payload={obra_id:parseInt(document.getElementById('custo_obra').value), centro_custo_id:parseInt(document.getElementById('custo_cc').value), tipo:document.getElementById('custo_tipo').value, descricao:document.getElementById('custo_desc').value, valor_previsto:parseFloat(document.getElementById('custo_prev').value), valor_real:parseFloat(document.getElementById('custo_real').value)}; const r=await fetch('/api/gestao-custos/custos',{method:'POST',headers:headers(),body:JSON.stringify(payload)}); document.getElementById('custoOut').textContent=JSON.stringify(await r.json(),null,2); }
+      async function kpis(){ const obra=document.getElementById('kpi_obra').value; const r=await fetch('/api/relatorios/kpis?obra_id='+encodeURIComponent(obra),{headers:headers(false)}); document.getElementById('kpiOut').textContent=JSON.stringify(await r.json(),null,2); }
+    </script>
+  </body>
+  </html>
+

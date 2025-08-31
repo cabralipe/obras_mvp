@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="pt-br">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Engenheiro - Obras MVP</title>
+    <style>body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:20px}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}.card{border:1px solid #ddd;border-radius:8px;padding:16px;margin-bottom:16px}.row{display:flex;gap:16px;flex-wrap:wrap}label{display:block;font-size:12px;color:#555;margin-top:8px}input,select,button{padding:8px;font-size:14px}pre{background:#f8f8f8;padding:8px;overflow:auto}.ok{color:#0a6}.err{color:#c00}nav a{margin-right:12px}</style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h2>Engenheiro - Obras MVP</h2>
+        <nav>
+          <a href="/ui">Início</a>
+          <a href="/ui/admin">Admin</a>
+          <a href="/ui/gestor">Gestor</a>
+          <a href="/ui/cliente">Cliente</a>
+        </nav>
+      </div>
+      <div>
+        <label>Access Code</label>
+        <input id="accessCode" placeholder="OBRAS_ACCESS_CODE" />
+        <button onclick="saveCode()">Salvar</button>
+      </div>
+    </header>
+
+    <div class="card">
+      <h3>Login (Engenheiro)</h3>
+      <label>Email</label>
+      <input id="email" value="eng@example.com" />
+      <label>Senha</label>
+      <input id="password" type="password" value="eng123" />
+      <div style="margin-top:8px;"><button onclick="login()">Entrar</button></div>
+      <div id="loginStatus"></div>
+    </div>
+
+    <div class="row">
+      <div class="card" style="flex:1;min-width:300px;">
+        <h3>Nova Obra</h3>
+        <label>ID Cliente</label>
+        <input id="obra_cliente" placeholder="ex: 1" />
+        <label>Nome</label>
+        <input id="obra_nome" value="Obra UI" />
+        <label>Orçamento Previsto</label>
+        <input id="obra_orc" value="100000" />
+        <label>Status</label>
+        <select id="obra_status"><option>planejada</option><option>em_andamento</option><option>concluida</option><option>suspensa</option></select>
+        <div style="margin-top:8px;"><button onclick="criarObra()">Criar</button></div>
+        <pre id="obraOut"></pre>
+      </div>
+
+      <div class="card" style="flex:1;min-width:300px;">
+        <h3>Nova Etapa</h3>
+        <label>Obra ID</label>
+        <input id="etapa_obra" />
+        <label>Nome</label>
+        <input id="etapa_nome" value="Fundação" />
+        <label>Peso (%)</label>
+        <input id="etapa_peso" value="10" />
+        <div style="margin-top:8px;"><button onclick="criarEtapa()">Criar</button></div>
+        <pre id="etapaOut"></pre>
+      </div>
+    </div>
+
+    <div class="row">
+      <div class="card" style="flex:1;min-width:300px;">
+        <h3>Nova Tarefa</h3>
+        <label>Obra ID</label>
+        <input id="tarefa_obra" />
+        <label>Etapa ID (opcional)</label>
+        <input id="tarefa_etapa" />
+        <label>Nome</label>
+        <input id="tarefa_nome" value="Escavação" />
+        <label>Percentual Planejado</label>
+        <input id="tarefa_pp" value="0" />
+        <div style="margin-top:8px;"><button onclick="criarTarefa()">Criar</button></div>
+        <pre id="tarefaOut"></pre>
+      </div>
+
+      <div class="card" style="flex:1;min-width:300px;">
+        <h3>KPIs</h3>
+        <label>Obra ID</label>
+        <input id="kpi_obra" placeholder="ex: 1" />
+        <button onclick="kpis()">Consultar</button>
+        <pre id="kpiOut"></pre>
+      </div>
+    </div>
+
+    <script>
+      let token=localStorage.getItem('obras_token')||''; document.getElementById('accessCode').value=localStorage.getItem('obras_code')||'';
+      function saveCode(){const c=document.getElementById('accessCode').value.trim(); localStorage.setItem('obras_code',c); alert('Código salvo');}
+      function headers(json=true){const h={}; const c=localStorage.getItem('obras_code'); if(c)h['X-Access-Code']=c; if(token)h['Authorization']='Bearer '+token; if(json)h['Content-Type']='application/json'; return h;}
+      async function login(){ const email=document.getElementById('email').value; const password=document.getElementById('password').value; const r=await fetch('/auth/login',{method:'POST',headers:headers(),body:JSON.stringify({email,password})}); const d=await r.json(); if(r.ok){ token=d.access_token; localStorage.setItem('obras_token',token); document.getElementById('loginStatus').innerHTML='<span class="ok">Login OK</span>'; } else { document.getElementById('loginStatus').innerHTML='<span class="err">'+(d.message||'Erro')+'</span>';}}
+      async function criarObra(){ const p={cliente_id:parseInt(document.getElementById('obra_cliente').value), nome:document.getElementById('obra_nome').value, orcamento_previsto:parseFloat(document.getElementById('obra_orc').value), status:document.getElementById('obra_status').value}; const r=await fetch('/api/cadastro-planejamento/obras',{method:'POST',headers:headers(),body:JSON.stringify(p)}); document.getElementById('obraOut').textContent=JSON.stringify(await r.json(),null,2);}
+      async function criarEtapa(){ const obra=parseInt(document.getElementById('etapa_obra').value); const p={obra_id:obra, nome:document.getElementById('etapa_nome').value, peso_percentual:parseFloat(document.getElementById('etapa_peso').value)}; const r=await fetch('/api/cadastro-planejamento/obras/'+obra+'/etapas',{method:'POST',headers:headers(),body:JSON.stringify(p)}); document.getElementById('etapaOut').textContent=JSON.stringify(await r.json(),null,2);}
+      async function criarTarefa(){ const obra=parseInt(document.getElementById('tarefa_obra').value); const etapa=parseInt(document.getElementById('tarefa_etapa').value||0)||null; const p={obra_id:obra, etapa_id:etapa, nome:document.getElementById('tarefa_nome').value, percentual_planejado:parseFloat(document.getElementById('tarefa_pp').value)}; const r=await fetch('/api/cadastro-planejamento/obras/'+obra+'/tarefas',{method:'POST',headers:headers(),body:JSON.stringify(p)}); document.getElementById('tarefaOut').textContent=JSON.stringify(await r.json(),null,2);}
+      async function kpis(){ const obra=document.getElementById('kpi_obra').value; const r=await fetch('/api/relatorios/kpis?obra_id='+encodeURIComponent(obra),{headers:headers(false)}); document.getElementById('kpiOut').textContent=JSON.stringify(await r.json(),null,2);}
+    </script>
+  </body>
+  </html>
+

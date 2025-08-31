@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.pyc
+
+# Env
+.env
+instance/config.py
+
+# venv
+.venv/
+venv/
+
+# Byte-compiled / caches
+*.pyo
+*.pyd
+.pytest_cache/
+.mypy_cache/
+
+# Misc
+.DS_Store
+.env

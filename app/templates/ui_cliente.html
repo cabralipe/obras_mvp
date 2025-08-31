@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-br">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cliente - Obras MVP</title>
+    <style>body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:20px}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}.card{border:1px solid #ddd;border-radius:8px;padding:16px;margin-bottom:16px}label{display:block;font-size:12px;color:#555;margin-top:8px}input,button{padding:8px;font-size:14px}pre{background:#f8f8f8;padding:8px;overflow:auto}nav a{margin-right:12px}</style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <h2>Cliente - Obras MVP</h2>
+        <nav>
+          <a href="/ui">Início</a>
+          <a href="/ui/admin">Admin</a>
+          <a href="/ui/engenheiro">Engenheiro</a>
+          <a href="/ui/gestor">Gestor</a>
+        </nav>
+      </div>
+      <div>
+        <label>Access Code</label>
+        <input id="accessCode" placeholder="OBRAS_ACCESS_CODE" />
+        <button onclick="saveCode()">Salvar</button>
+      </div>
+    </header>
+
+    <div class="card">
+      <h3>Acompanhar Obra</h3>
+      <label>Obra ID</label>
+      <input id="obra_id" />
+      <div style="margin-top:8px;">
+        <button onclick="kpis()">KPIs</button>
+        <button onclick="curvaS()">Curva S</button>
+      </div>
+      <pre id="out"></pre>
+    </div>
+
+    <script>
+      document.getElementById('accessCode').value=localStorage.getItem('obras_code')||'';
+      function saveCode(){const c=document.getElementById('accessCode').value.trim(); localStorage.setItem('obras_code',c); alert('Código salvo');}
+      function headers(){const h={}; const c=localStorage.getItem('obras_code'); if(c)h['X-Access-Code']=c; return h;}
+      async function kpis(){ const id=document.getElementById('obra_id').value; const r=await fetch('/api/relatorios/kpis?obra_id='+encodeURIComponent(id),{headers:headers()}); document.getElementById('out').textContent=JSON.stringify(await r.json(),null,2); }
+      async function curvaS(){ const id=document.getElementById('obra_id').value; const r=await fetch('/api/relatorios/curva-s?obra_id='+encodeURIComponent(id),{headers:headers()}); document.getElementById('out').textContent=JSON.stringify(await r.json(),null,2); }
+    </script>
+  </body>
+  </html>
+
